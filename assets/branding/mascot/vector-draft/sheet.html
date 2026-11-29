@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LayerTalk マスコット ベクター叩き</title>
+<style>
+  :root {
+    --bg: #F1EEF7;
+    --panel: #FFFFFF;
+    --panel-dark: #14121C;
+    --text: #231E30;
+    --muted: #6B6480;
+    --line: rgb(35 30 48 / .1);
+    --ink: #2E2840;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Segoe UI", sans-serif;
+  }
+  main { max-width: 1080px; margin: 0 auto; padding: 40px 16px 64px; }
+  h1 { font-size: 26px; font-weight: 600; letter-spacing: .01em; margin: 0 0 4px; }
+  h2 { font-size: 15px; font-weight: 600; margin: 40px 0 12px; }
+  p.lead { color: var(--muted); margin: 0; }
+  .grid { display: grid; gap: 12px; }
+  .hero { grid-template-columns: 1fr 1fr; }
+  .poses { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 720px) {
+    .hero { grid-template-columns: 1fr; }
+    .poses { grid-template-columns: 1fr 1fr; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 12px;
+  }
+  .card.dark { background: var(--panel-dark); border-color: rgb(255 255 255 / .08); color: #C9C2DC; }
+  .card svg { display: block; width: 100%; height: auto; }
+  .cap { font-size: 12px; color: var(--muted); margin: 6px 4px 0; }
+  .dark .cap { color: #8C84A3; }
+
+  /* 体だけを変形する。顔は同じ座標・同じ大きさのまま */
+  .lt-body { transform-box: view-box; transform-origin: 210px 178px; }
+  .lt-shadow { transform-box: view-box; transform-origin: 240px 324px; }
+
+  .live { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; align-items: stretch; }
+  @media (max-width: 720px) { .live { grid-template-columns: 1fr; } }
+  .float { animation: lt-float 4.8s ease-in-out infinite; transform-box: view-box; }
+  .float .lt-body { animation: lt-stretch 9.6s cubic-bezier(.45,.05,.35,1) infinite; }
+  .live-shadow { animation: lt-shadow 4.8s ease-in-out infinite; }
+  @keyframes lt-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+  @keyframes lt-shadow { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.86); opacity: .7; } }
+  @keyframes lt-stretch {
+    0%, 18%, 50%, 66%, 100% { transform: scale(1, 1); }
+    30% { transform: scale(.88, 1.18); }
+    38% { transform: scale(1.03, .97); }
+    80% { transform: scale(1.16, .9); }
+    88% { transform: scale(.98, 1.02); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .float, .float .lt-body, .live-shadow { animation: none; }
+  }
+
+  .control { display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 20px; }
+  .control label { font-weight: 600; }
+  .control input[type=range] { width: 100%; accent-color: #9C86DC; }
+  .control .hint { color: var(--muted); font-size: 12px; margin: 0; }
+
+  .sizes { display: flex; flex-wrap: wrap; gap: 12px; }
+  .sizes .card { display: flex; align-items: flex-end; gap: 20px; padding: 16px 20px; flex: 1 1 320px; }
+  .sizes svg { width: auto; }
+
+  .palette { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+  .chip { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .chip i { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--line); display: inline-block; }
+  .chip b { color: var(--text); font-weight: 600; }
+
+  ul.rules { margin: 0; padding-left: 18px; }
+  ul.rules li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<!-- 素材の正は mascot.svg。ここは同じ形を use で並べているだけ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="lt-m-body" cx="0.36" cy="0.30" r="0.78">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.42" stop-color="#F8F5FD"/>
+      <stop offset="0.78" stop-color="#E7E0F7"/>
+      <stop offset="1" stop-color="#CDBFEE"/>
+    </radialGradient>
+    <linearGradient id="lt-m-shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.5" stop-color="#9C86DC" stop-opacity="0"/>
+      <stop offset="1" stop-color="#9C86DC" stop-opacity="0.24"/>
+    </linearGradient>
+    <radialGradient id="lt-m-pearl" cx="0.78" cy="0.52" r="0.32">
+      <stop offset="0" stop-color="#FFE6F0" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#FFE6F0" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="lt-m-soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3.5"/>
+    </filter>
+    <filter id="lt-m-shadow-blur" x="-50%" y="-200%" width="200%" height="500%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <path id="lt-m-shape" d="
+      M 104 176
+      C 104 118, 148 68, 204 68
+      C 262 68, 294 100, 312 140
+      C 330 180, 386 208, 386 250
+      C 386 266, 380 276, 368 276
+      C 358 276, 340 228, 318 232
+      C 288 237, 212 274, 160 274
+      C 124 274, 104 236, 104 176 Z"/>
+    <clipPath id="lt-m-clip"><use href="#lt-m-shape"/></clipPath>
+    <g id="lt-m-bodyart">
+      <use href="#lt-m-shape" fill="url(#lt-m-body)"/>
+      <use href="#lt-m-shape" fill="url(#lt-m-shade)"/>
+      <use href="#lt-m-shape" fill="url(#lt-m-pearl)"/>
+      <g clip-path="url(#lt-m-clip)">
+        <ellipse cx="166" cy="98" rx="36" ry="13" fill="#FFFFFF" opacity="0.95" transform="rotate(-22 166 98)" filter="url(#lt-m-soft)"/>
+        <ellipse cx="370" cy="238" rx="5" ry="10" fill="#FFFFFF" opacity="0.7" transform="rotate(-20 370 238)" filter="url(#lt-m-soft)"/>
+      </g>
+      <use href="#lt-m-shape" fill="none" stroke="#B9A9E2" stroke-opacity="0.45" stroke-width="1.5"/>
+    </g>
+    <g id="lt-m-faceart" fill="#2E2840">
+      <circle cx="162" cy="170" r="4.2"/>
+      <circle cx="258" cy="174" r="4.2"/>
+      <path d="M 203 188 q 3.5 -4.5 7 0 t 7 0" fill="none" stroke="#2E2840" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <ellipse id="lt-m-shadowart" cx="240" cy="324" rx="96" ry="9" fill="#7E6FA8" opacity="0.22" filter="url(#lt-m-shadow-blur)"/>
+  </defs>
+</svg>
+
+<main>
+  <h1>LayerTalk マスコット（ベクターの叩き）</h1>
+  <p class="lead">乳白色＋薄紫。少し溶けた左右非対称の吹き出し、手足なし、離れた点の目と小さな波形の口。体は伸びても、顔は真顔のまま。</p>
+
+  <h2>基本形</h2>
+  <div class="grid hero">
+    <div class="card">
+      <svg viewBox="0 0 480 360" role="img" aria-label="マスコット 明るい背景">
+        <use href="#lt-m-shadowart"/><use href="#lt-m-bodyart"/><use href="#lt-m-faceart"/>
+      </svg>
+      <p class="cap">明るい背景</p>
+    </div>
+    <div class="card dark">
+      <svg viewBox="0 0 480 360" role="img" aria-label="マスコット 暗い背景">
+        <use href="#lt-m-shadowart" opacity=".6"/><use href="#lt-m-bodyart"/><use href="#lt-m-faceart"/>
+      </svg>
+      <p class="cap">暗い背景（観客用 Web はダークファースト）</p>
+    </div>
+  </div>
+
+  <h2>伸びても顔は変わらない</h2>
+  <div class="grid poses">
+    <div class="card">
+      <svg viewBox="0 0 480 360" role="img" aria-label="縦に伸びる">
+        <use href="#lt-m-shadowart" class="lt-shadow" transform="translate(240 324) scale(.86 1) translate(-240 -324)"/>
+        <g class="lt-body" style="transform: scale(.84, 1.2)"><use href="#lt-m-bodyart"/></g>
+        <use href="#lt-m-faceart"/>
+      </svg>
+      <p class="cap">縦に伸びる</p>
+    </div>
+    <div class="card">
+      <svg viewBox="0 0 480 360" role="img" aria-label="横に伸びる">
+        <use href="#lt-m-shadowart" transform="translate(240 324) scale(1.18 1) translate(-240 -324)"/>
+        <g class="lt-body" style="transform: scale(1.16, .86)"><use href="#lt-m-bodyart"/></g>
+        <use href="#lt-m-faceart"/>
+      </svg>
+      <p class="cap">横に伸びる</p>
+    </div>
+    <div class="card">
+      <svg viewBox="0 0 480 360" role="img" aria-label="ぺしゃんこ">
+        <use href="#lt-m-shadowart" transform="translate(240 324) scale(1.24 1) translate(-240 -324)"/>
+        <g class="lt-body" style="transform: scale(1.26, .74)"><use href="#lt-m-bodyart"/></g>
+        <use href="#lt-m-faceart"/>
+      </svg>
+      <p class="cap">ぺしゃんこ</p>
+    </div>
+    <div class="card">
+      <svg viewBox="0 0 480 360" role="img" aria-label="傾いて伸びる">
+        <use href="#lt-m-shadowart"/>
+        <g class="lt-body" style="transform: rotate(-9deg) scale(.92, 1.12) skewX(6deg)"><use href="#lt-m-bodyart"/></g>
+        <use href="#lt-m-faceart"/>
+      </svg>
+      <p class="cap">傾いて伸びる</p>
+    </div>
+  </div>
+
+  <h2>動き</h2>
+  <div class="live">
+    <div class="card">
+      <svg viewBox="0 0 480 360" role="img" aria-label="浮遊と伸縮のループ">
+        <use href="#lt-m-shadowart" class="lt-shadow live-shadow"/>
+        <g class="float">
+          <g class="lt-body"><use href="#lt-m-bodyart"/></g>
+          <use href="#lt-m-faceart"/>
+        </g>
+      </svg>
+      <p class="cap">ふわっと浮きながら、ときどき縦・横に伸びる（顔のレイヤーは変形なし）</p>
+    </div>
+    <div class="card">
+      <div class="control">
+        <svg viewBox="0 0 480 360" role="img" aria-label="伸び具合を操作できるマスコット">
+          <use href="#lt-m-shadowart" class="lt-shadow" id="pull-shadow"/>
+          <g class="lt-body" id="pull-body"><use href="#lt-m-bodyart"/></g>
+          <use href="#lt-m-faceart"/>
+        </svg>
+        <label for="pull">伸ばしてみる</label>
+        <input id="pull" type="range" min="-100" max="100" value="0">
+        <p class="hint">左で横に、右で縦に伸びます。顔はそのまま。</p>
+      </div>
+    </div>
+  </div>
+
+  <h2>小さく出したとき</h2>
+  <div class="sizes">
+    <div class="card">
+      <svg viewBox="96 56 300 236" height="96"><use href="#lt-m-bodyart"/><use href="#lt-m-faceart"/></svg>
+      <svg viewBox="96 56 300 236" height="48"><use href="#lt-m-bodyart"/><use href="#lt-m-faceart"/></svg>
+      <svg viewBox="96 56 300 236" height="24"><use href="#lt-m-bodyart"/><use href="#lt-m-faceart"/></svg>
+    </div>
+    <div class="card dark">
+      <svg viewBox="96 56 300 236" height="96"><use href="#lt-m-bodyart"/><use href="#lt-m-faceart"/></svg>
+      <svg viewBox="96 56 300 236" height="48"><use href="#lt-m-bodyart"/><use href="#lt-m-faceart"/></svg>
+      <svg viewBox="96 56 300 236" height="24"><use href="#lt-m-bodyart"/><use href="#lt-m-faceart"/></svg>
+    </div>
+  </div>
+
+  <h2>色</h2>
+  <div class="palette">
+    <span class="chip"><i style="background:#F8F5FD"></i><b>Milk</b> #F8F5FD</span>
+    <span class="chip"><i style="background:#E7E0F7"></i><b>Lilac</b> #E7E0F7</span>
+    <span class="chip"><i style="background:#CDBFEE"></i><b>Lavender</b> #CDBFEE</span>
+    <span class="chip"><i style="background:#9C86DC"></i><b>Shade</b> #9C86DC</span>
+    <span class="chip"><i style="background:#FFE6F0"></i><b>Pearl</b> #FFE6F0</span>
+    <span class="chip"><i style="background:#2E2840"></i><b>Ink</b> #2E2840</span>
+  </div>
+
+  <h2>決めごと（叩き）</h2>
+  <ul class="rules">
+    <li>体と顔は別レイヤー。伸縮・傾きは体にだけかけ、顔は位置も大きさも変えない</li>
+    <li>伸縮の中心は顔の中心（210, 178）。体が伸びても顔が体からはみ出さない</li>
+    <li>目は小さく、離す（目の間隔は体の幅の約 1/3）。左右で高さを 4px ずらして少しだけ変にする</li>
+    <li>口は小さな波形 1 本だけ。笑わせない・開けない・頬を付けない</li>
+    <li>しっぽは右下に 1 本。左下は「垂れ」で溶けを表し、突起にしない（脚に見えるため）</li>
+  </ul>
+</main>
+
+<script>
+  const pull = document.getElementById("pull");
+  const body = document.getElementById("pull-body");
+  const shadow = document.getElementById("pull-shadow");
+  const apply = () => {
+    const t = Number(pull.value) / 100;
+    // 体積をおおよそ保つ: 縦に k 倍なら横は 1/sqrt(k) 寄りに縮む
+    const sy = 1 + t * 0.32;
+    const sx = 1 / Math.sqrt(sy);
+    body.style.transform = `scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+    shadow.style.transform = `scale(${sx.toFixed(3)}, 1)`;
+  };
+  pull.addEventListener("input", apply);
+  apply();
+</script>
+</body>
+</html>

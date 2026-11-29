@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 480 360" width="480" height="360">
+  <title>LayerTalk mascot (vector draft)</title>
+  <defs>
+    <!-- 乳白色の芯から、縁に向かって薄紫へ -->
+    <radialGradient id="lt-m-body" cx="0.36" cy="0.30" r="0.78">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.42" stop-color="#F8F5FD"/>
+      <stop offset="0.78" stop-color="#E7E0F7"/>
+      <stop offset="1" stop-color="#CDBFEE"/>
+    </radialGradient>
+    <!-- 下半分に溜まる薄紫の陰 -->
+    <linearGradient id="lt-m-shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.5" stop-color="#9C86DC" stop-opacity="0"/>
+      <stop offset="1" stop-color="#9C86DC" stop-opacity="0.24"/>
+    </linearGradient>
+    <!-- 真珠っぽい淡いピンクの映り込み（しっぽ側） -->
+    <radialGradient id="lt-m-pearl" cx="0.78" cy="0.52" r="0.32">
+      <stop offset="0" stop-color="#FFE6F0" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#FFE6F0" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="lt-m-soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3.5"/>
+    </filter>
+    <filter id="lt-m-shadow-blur" x="-50%" y="-200%" width="200%" height="500%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <!-- 左右非対称の吹き出し。右下がしっぽ、左下が少し溶けて垂れている -->
+    <path id="lt-m-shape" d="
+      M 104 176
+      C 104 118, 148 68, 204 68
+      C 262 68, 294 100, 312 140
+      C 330 180, 386 208, 386 250
+      C 386 266, 380 276, 368 276
+      C 358 276, 340 228, 318 232
+      C 288 237, 212 274, 160 274
+      C 124 274, 104 236, 104 176 Z"/>
+    <clipPath id="lt-m-clip"><use xlink:href="#lt-m-shape"/></clipPath>
+  </defs>
+
+  <ellipse id="shadow" cx="240" cy="324" rx="96" ry="9" fill="#7E6FA8" opacity="0.22" filter="url(#lt-m-shadow-blur)"/>
+
+  <g id="body">
+    <use xlink:href="#lt-m-shape" fill="url(#lt-m-body)"/>
+    <use xlink:href="#lt-m-shape" fill="url(#lt-m-shade)"/>
+    <use xlink:href="#lt-m-shape" fill="url(#lt-m-pearl)"/>
+    <g clip-path="url(#lt-m-clip)">
+      <ellipse cx="166" cy="98" rx="36" ry="13" fill="#FFFFFF" opacity="0.95" transform="rotate(-22 166 98)" filter="url(#lt-m-soft)"/>
+      <ellipse cx="370" cy="238" rx="5" ry="10" fill="#FFFFFF" opacity="0.7" transform="rotate(-20 370 238)" filter="url(#lt-m-soft)"/>
+    </g>
+    <use xlink:href="#lt-m-shape" fill="none" stroke="#B9A9E2" stroke-opacity="0.45" stroke-width="1.5"/>
+  </g>
+
+  <!-- 顔は体と別レイヤー。体を伸縮しても、ここには変形をかけない -->
+  <g id="face" fill="#2E2840">
+    <circle cx="162" cy="170" r="4.2"/>
+    <circle cx="258" cy="174" r="4.2"/>
+    <path d="M 203 188 q 3.5 -4.5 7 0 t 7 0" fill="none" stroke="#2E2840" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
