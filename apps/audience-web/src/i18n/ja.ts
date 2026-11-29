@@ -133,7 +133,7 @@ export const ja = {
     eventPass: {
       eyebrow: "Optional",
       title: "承認制などが必要なときは、Event Pass。",
-      description: "承認制、NGワード、入室パスコード、発表レポート、ブランド設定を、購入した1ルームで7日間利用できます。",
+      description: "購入した1ルームで7日間、承認制、NGワード、発表レポート、ブランド設定を利用し、入室パスコードを設定できます。",
       price: "2,980円",
       tax: "税込",
       duration: "1ルーム・7日間",

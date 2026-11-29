@@ -106,7 +106,7 @@ export type Database = {
       }>;
       moderation_rules: Table<{
         room_id: string; question_only: boolean; approval_mode: boolean; display_delay_seconds: number;
-        entry_passcode_hash: string | null; entry_passcode_entitlement_id: string | null; updated_at: string;
+        updated_at: string;
       }>;
       moderation_terms: Table<{
         id: string; room_id: string; term: string; match_mode: "exact" | "contains"; created_at: string;
@@ -142,6 +142,15 @@ export type Database = {
     Views: { [_ in never]: never };
     Functions: {
       gen_room_code: { Args: never; Returns: string };
+      run_event_data_retention: {
+        Args: never;
+        Returns: Array<{
+          deleted_comments: number; deleted_stamp_events: number;
+          expired_stamp_ids: string[]; expired_stamp_paths: string[];
+          orphaned_stamp_paths: string[]; orphaned_branding_paths: string[];
+          anonymous_user_ids: string[];
+        }>;
+      };
       find_public_room_by_code: {
         Args: { p_code: string };
         Returns: Array<{ id: string; code: string; title: string | null; language: string; requires_passcode: boolean }>;

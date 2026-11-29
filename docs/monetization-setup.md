@@ -158,17 +158,18 @@ See the two checked-in examples for the complete variable list:
 
 ## Retention job
 
-Call the following endpoint once per day using the same long random value stored
-as `CRON_SECRET`:
+The Audience Web project schedules a daily run at 03:00 JST (18:00 UTC). Apply the
+retention SQL migration before deploying the web app. Set a long random
+`CRON_SECRET` in the Vercel Production environment before the deployment that
+should start deleting data. Vercel calls the GET route with a Bearer token. The
+same route accepts an authenticated POST for a manually initiated run.
 
-```text
-POST https://<audience-host>/api/internal/retention
-Authorization: Bearer <CRON_SECRET>
-```
-
-It removes free comment/reaction data after 7 days, paid event history after 30
-days, old custom-stamp objects, and stale anonymous Auth users. Monitor the JSON
-counts and alert on non-2xx responses.
+The job removes Free event data after 7 days and Event Pass data after 30 days,
+using each presentation's recorded entitlements. It also removes unreferenced
+images after an upload grace period and removes anonymous accounts after 30
+days of inactivity. Each run processes bounded batches. Check Vercel runtime
+logs for `[retention] completed` and the deletion counts. A failed step returns
+HTTP 500 and is safe to retry. Check the logs after the first scheduled run.
 
 ## Release verification
 

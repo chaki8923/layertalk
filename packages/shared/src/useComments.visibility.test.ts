@@ -106,6 +106,21 @@ describe("useComments on becoming visible", () => {
     expect(onInsert).toHaveBeenCalledWith(expect.objectContaining({ id: "2" }));
   });
 
+  it("drops audience rows that the server no longer returns after a session ends", async () => {
+    const fake = fakeClient([comment("1")]);
+    const { result } = renderHook(() =>
+      useComments({ client: fake.client, roomId: "room-1", refreshIntervalMs: 15_000 }),
+    );
+
+    fake.subscribed();
+    await waitFor(() => expect(result.current.comments).toHaveLength(1));
+
+    fake.setRows([comment("2")]);
+    change("hidden");
+    change("visible");
+    await waitFor(() => expect(result.current.comments.map((row) => row.id)).toEqual(["2"]));
+  });
+
   it("reports a pending comment missed while frozen once, then announces its approval", async () => {
     const onInsert = vi.fn();
     const onPending = vi.fn();

@@ -18,6 +18,7 @@ import {
   fetchActiveEntitlement,
   fetchModerationRules,
   fetchPresentationReport,
+  findRoomByCode,
   moderateComment,
   resolveErrorMessage,
   isReportQuestion,
@@ -101,6 +102,8 @@ export function EventPassPanel({ roomId, roomCode, roomTitle, locale, live, comm
   const [purchaseOpen, setPurchaseOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [passcode, setPasscode] = useState("");
+  const [passcodeConfigured, setPasscodeConfigured] = useState(false);
+  const [savingPasscode, setSavingPasscode] = useState(false);
   /** 保存した値の知らせ。欄は保存と同時に空にするので、何が保存されたかはここでしか確かめられない。 */
   const [passcodeNotice, setPasscodeNotice] = useState<string | null>(null);
   const [presetName, setPresetName] = useState("");
@@ -206,6 +209,16 @@ export function EventPassPanel({ roomId, roomCode, roomTitle, locale, live, comm
   }, [ja, roomId]);
 
   useEffect(() => {
+    let cancelled = false;
+    if (roomCode) {
+      void findRoomByCode(supabase, roomCode)
+        .then((room) => { if (!cancelled) setPasscodeConfigured(Boolean(room?.requires_passcode)); })
+        .catch(() => undefined);
+    }
+    return () => { cancelled = true; };
+  }, [roomCode]);
+
+  useEffect(() => {
     void load();
     const onFocus = () => void load();
     window.addEventListener("focus", onFocus);
@@ -299,6 +312,38 @@ export function EventPassPanel({ roomId, roomCode, roomTitle, locale, live, comm
     setAppliedPresetId((current) => current === preset.id ? null : current);
   };
 
+  const savePasscode = async () => {
+    setSavingPasscode(true);
+    setError(null);
+    setPasscodeNotice(null);
+    const saved = normalizeRoomPasscode(passcode);
+    try {
+      await setRoomPasscode(supabase, roomId, passcode);
+      setPasscode("");
+      setPasscodeConfigured(Boolean(saved));
+      setPasscodeNotice(saved
+        ? ja ? `パスコード「${saved}」を保存しました。観客にはこのとおり伝えてください。` : `Passcode saved: ${saved}. Share it with your audience exactly as shown.`
+        : ja ? "パスコードを解除しました。" : "Passcode removed.");
+    } catch (err) {
+      setError(resolveErrorMessage(err, locale));
+    } finally {
+      setSavingPasscode(false);
+    }
+  };
+
+  const passcodeSettings = (entitlement || passcodeConfigured || passcodeNotice) && (
+    <div className="border-border border-t pt-4">
+      <p className="flex items-center gap-2 text-[13px] font-bold"><KeyRound size={14} />{ja ? "入室パスコード" : "Room passcode"}</p>
+      <div className="mt-2 flex gap-2">
+        {/* WKWebView の自動補正で入力値が変わらないようにする。 */}
+        <input disabled={savingPasscode} value={passcode} onChange={(event) => { setPasscode(event.target.value); setPasscodeNotice(null); }} autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} minLength={4} maxLength={12} placeholder={ja ? "4〜12文字、空欄で解除" : "4–12 characters, blank to remove"} className="border-border min-w-0 flex-1 rounded-[12px] border bg-transparent px-3 py-2 text-[12px] outline-none disabled:opacity-40" />
+        <button type="button" disabled={savingPasscode || (!entitlement && !passcodeConfigured)} onClick={() => void savePasscode()} className="border-border rounded-[12px] border px-3 text-[11px] font-bold disabled:opacity-40">{ja ? "保存" : "Save"}</button>
+      </div>
+      <p className="text-text-faint mt-1.5 text-[10px] leading-relaxed">{ja ? "Event Passの期限後も有効です。変更・解除すると、観客は再入室が必要です。" : "The passcode stays active after Event Pass expires. Changing or removing it requires the audience to rejoin."}</p>
+      {passcodeNotice && <p role="status" className="text-online mt-1.5 text-[10px] leading-relaxed">{passcodeNotice}</p>}
+    </div>
+  );
+
   if (!entitlement && !offlineActive) {
     return (
       <section className="space-y-3">
@@ -310,7 +355,7 @@ export function EventPassPanel({ roomId, roomCode, roomTitle, locale, live, comm
               <div>
                 <h2 className="text-[15px] font-bold">{ja ? "本番を安全に運営" : "Run the room safely"}</h2>
                 <p className="text-text-muted mt-1 text-[11px] leading-relaxed">
-                  {ja ? "承認制、入室パスコード、レポート、ブランド設定をこのルームで7日間使えます。" : "Approval, a room passcode, reports, and branding for this room for seven days."}
+                  {ja ? "7日間、このルームの承認制、レポート、ブランド設定を利用し、入室パスコードを設定できます。" : "Use approval, reports, and branding for seven days, and set a passcode for this room."}
                 </p>
               </div>
             </div>
@@ -338,6 +383,7 @@ export function EventPassPanel({ roomId, roomCode, roomTitle, locale, live, comm
             {error && <p className="text-like mt-2 text-[11px]">{error}</p>}
           </div>
         </div>
+        {passcodeSettings}
         <FreeSummary session={sessions.find((session) => session.ended_at) ?? null} ja={ja} />
         {historyEntitlement && <EntitlementDetails entitlement={historyEntitlement} roomTitle={roomTitle} roomCode={roomCode} ja={ja} onError={setError} />}
         {historyEntitlement && historyEntitlement.status !== "revoked" && (
@@ -376,29 +422,7 @@ export function EventPassPanel({ roomId, roomCode, roomTitle, locale, live, comm
           <input type="range" min={0} max={5} value={rules?.display_delay_seconds ?? 0} onChange={(event) => void updateRule({ display_delay_seconds: Number(event.target.value) })} className="accent-brand mt-1 w-full" />
         </div>
 
-        <div className="border-border border-t pt-4">
-          <p className="flex items-center gap-2 text-[13px] font-bold"><KeyRound size={14} />{ja ? "入室パスコード" : "Room passcode"}</p>
-          <div className="mt-2 flex gap-2">
-            {/* 自動補正を必ず切る。WKWebView の文字入力欄には macOS の自動大文字化・スペル修正が効き、
-                打った値と違うパスコードが保存されて観客が入室できなくなる（CLAUDE.md の罠 #24）。 */}
-            <input disabled={!entitlement} value={passcode} onChange={(event) => { setPasscode(event.target.value); setPasscodeNotice(null); }} autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} minLength={4} maxLength={12} placeholder={ja ? "4〜12文字、空欄で解除" : "4–12 characters"} className="border-border min-w-0 flex-1 rounded-[12px] border bg-transparent px-3 py-2 text-[12px] outline-none disabled:opacity-40" />
-            <button type="button" disabled={!entitlement} onClick={() => {
-              setError(null);
-              setPasscodeNotice(null);
-              const saved = normalizeRoomPasscode(passcode);
-              void setRoomPasscode(supabase, roomId, passcode)
-                .then(() => {
-                  setPasscode("");
-                  setPasscodeNotice(saved
-                    ? ja ? `パスコード「${saved}」を保存しました。観客にはこのとおり伝えてください。` : `Passcode saved: ${saved}. Share it with your audience exactly as shown.`
-                    : ja ? "パスコードを解除しました。" : "Passcode removed.");
-                })
-                .catch((err: unknown) => setError(resolveErrorMessage(err, locale)));
-            }} className="border-border rounded-[12px] border px-3 text-[11px] font-bold disabled:opacity-40">{ja ? "保存" : "Save"}</button>
-          </div>
-          {passcodeNotice && <p className="text-online mt-1.5 text-[10px] leading-relaxed">{passcodeNotice}</p>}
-          {!entitlement && <p className="text-text-faint mt-1.5 text-[10px] leading-relaxed">{ja ? "Event Passの期限切れ後は、新しく参加する人にパスコードを求めません。" : "After the Event Pass expires, new participants are not asked for a passcode."}</p>}
-        </div>
+        {passcodeSettings}
 
         {/* 承認待ちのキューは PendingApprovalQueue（コントロール窓の最上部）が持つ。
             発表中はこのパネルまでスクロールしていられないので、ここには置かない。 */}

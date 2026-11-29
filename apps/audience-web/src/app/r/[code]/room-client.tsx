@@ -10,6 +10,7 @@ import {
   motionPresets,
   normalizeRoomCode,
   resolveErrorMessage,
+  resumeAudienceRoom,
   sortComments,
   toggleLike,
   uploadRoomStamp,
@@ -42,6 +43,8 @@ type RoomState =
   | { kind: "ready"; room: PublicRoom }
   | { kind: "notfound" }
   | { kind: "error"; error: unknown };
+
+const AUDIENCE_REFRESH_MS = 15_000;
 
 export function RoomClient({ code, fallbackLocale }: { code: string; fallbackLocale: Locale }) {
   const [roomState, setRoomState] = useState<RoomState>({ kind: "loading" });
@@ -106,6 +109,7 @@ export function RoomClient({ code, fallbackLocale }: { code: string; fallbackLoc
         setJoinError(locale === "ja" ? "ルームが見つかりません" : "Room not found");
         return;
       }
+      setPasscode("");
       setRoomState({ kind: "ready", room: { ...roomState.room, ...joined } });
     } catch (err) {
       // パスコード違いのときだけそう言う。匿名サインイン・確認・通信の失敗まで「パスコードが違います」と
@@ -119,9 +123,45 @@ export function RoomClient({ code, fallbackLocale }: { code: string; fallbackLoc
     }
   };
 
+  useEffect(() => {
+    if (!room) return;
+    let cancelled = false;
+    let checking = false;
+
+    const checkAdmission = async () => {
+      if (checking || document.visibilityState !== "visible") return;
+      checking = true;
+      try {
+        if (await resumeAudienceRoom(supabase, room) || cancelled) return;
+        const entry = await resolveInitialRoomEntry(
+          supabase, code, Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY),
+        );
+        if (!cancelled) {
+          setPasscode("");
+          setCaptchaToken("");
+          setRoomState(entry);
+        }
+      } catch {
+        // Retry transient connection failures. Server-side policies still guard data.
+      } finally {
+        checking = false;
+      }
+    };
+
+    const timer = window.setInterval(() => void checkAdmission(), AUDIENCE_REFRESH_MS);
+    const onVisible = () => void checkAdmission();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [code, room]);
+
   const { comments, status, loading, upsertLocal, removeLocal, patchLikes } = useComments({
     client: supabase,
     roomId,
+    refreshIntervalMs: AUDIENCE_REFRESH_MS,
   });
 
   const { sendStamp } = useStampChannel({
@@ -193,6 +233,8 @@ export function RoomClient({ code, fallbackLocale }: { code: string; fallbackLoc
           if (saved.status === "pending") {
             removeLocal(saved.id);
             toast.success(locale === "ja" ? "承認待ちとして送信しました" : "Sent for approval");
+          } else {
+            upsertLocal(saved);
           }
         })
         .catch((err) => {

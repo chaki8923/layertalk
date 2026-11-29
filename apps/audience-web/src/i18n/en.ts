@@ -115,7 +115,7 @@ export const en: Messages = {
     eventPass: {
       eyebrow: "Optional",
       title: "Need moderation? Add an Event Pass.",
-      description: "Add approval, blocked words, an entry passcode, presentation reports, and branding to one purchased room for seven days.",
+      description: "Use approval, blocked words, presentation reports, and branding in one room for seven days, and set an entry passcode.",
       price: "¥2,980",
       tax: "tax included",
       duration: "1 room · 7 days",

@@ -53,6 +53,8 @@ export type UseCommentsOptions = {
   /** 新着1件ごとに呼ばれる。presenter 側の演出トリガに使う。 */
   onInsert?: (comment: Comment) => void;
   limit?: number;
+  /** Periodically reconcile rows that disappear from the audience’s RLS scope. */
+  refreshIntervalMs?: number;
   /** 発表者の承認キュー用にpending/hiddenも保持する。観客はfalse。 */
   includeModerated?: boolean;
   /**
@@ -87,6 +89,7 @@ export function useComments({
   onInsert,
   onPending,
   limit = INITIAL_COMMENT_LIMIT,
+  refreshIntervalMs,
   includeModerated = false,
 }: UseCommentsOptions): UseCommentsResult {
   const [comments, setComments] = useState<Comment[]>([]);
@@ -152,6 +155,7 @@ export function useComments({
     let cancelled = false;
     let reconcileTimer: ReturnType<typeof setTimeout> | undefined;
     let firstSubscribe = true;
+    let hydrateVersion = 0;
     // 初回の取得が終わったか。終わる前に「見えた」で取り直すと過去ログを流してしまう。
     let hydrated = false;
 
@@ -171,6 +175,8 @@ export function useComments({
      *   再取得は true（購読ギャップで取りこぼした＝本当の新着だけが未処理で残る）。
      */
     const hydrate = async (announce: boolean) => {
+      const version = ++hydrateVersion;
+      const seenAtStart = refreshIntervalMs ? new Set(seenIdsRef.current) : null;
       const { data, error: fetchError } = await client
         .from("comments")
         .select("*")
@@ -178,7 +184,7 @@ export function useComments({
         .order("created_at", { ascending: false })
         .limit(limit);
 
-      if (cancelled) return;
+      if (cancelled || (refreshIntervalMs && version !== hydrateVersion)) return;
 
       if (fetchError) {
         setError(fetchError.message);
@@ -213,7 +219,10 @@ export function useComments({
       }
 
       // Realtime 経由で持っている行の方が新しいので、そちらを上書き側にする。
-      setComments((live) => mergeById(rows, live));
+      const returnedIds = seenAtStart && new Set(rows.map((row) => row.id));
+      setComments((live) => mergeById(rows, seenAtStart && returnedIds
+        ? live.filter((row) => returnedIds.has(row.id) || !seenAtStart.has(row.id))
+        : live));
       setLoading(false);
       hydrated = true;
     };
@@ -286,13 +295,20 @@ export function useComments({
       void hydrate(true);
     });
 
+    const refreshTimer = refreshIntervalMs
+      ? setInterval(() => {
+        if (document.visibilityState === "visible") void hydrate(true);
+      }, refreshIntervalMs)
+      : undefined;
+
     return () => {
       cancelled = true;
       clearTimeout(reconcileTimer);
+      clearInterval(refreshTimer);
       stopWatchingVisibility();
       void client.removeChannel(channel);
     };
-  }, [client, roomId, limit, markSeen, includeModerated]);
+  }, [client, roomId, limit, markSeen, includeModerated, refreshIntervalMs]);
 
   return { comments, status, loading, error, upsertLocal, removeLocal, patchLikes };
 }
