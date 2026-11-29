@@ -1,0 +1,38 @@
+name: Build LayerTalk Store MSIX
+on:
+  push:
+    branches: [codex/store-msix-1.0.2]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      MSIX_IDENTITY_NAME: "9655B530.LayerTalk"
+      MSIX_PUBLISHER: "CN=D8960943-1293-42F0-91F9-5404066BF9C6"
+      MSIX_PUBLISHER_DISPLAY_NAME: "茶木涼"
+      VITE_SUPABASE_URL: "https://xnqduwlagmfaxzsaaicj.supabase.co"
+      VITE_SUPABASE_ANON_KEY: "sb_publishable_7RTMUt0eLalz-CaNBfVhPQ_BlDyqfCX"
+      VITE_AUDIENCE_BASE_URL: "https://www.layer-talk.com/"
+      VITE_ENTITLEMENT_PUBLIC_KEY: "-----BEGIN PUBLIC KEY-----\\nMCowBQYDK2VwAyEANEHR84z96t/qbnISob8WQPy9w7rOVZ2YUo7KJYnmIKA=\\n-----END PUBLIC KEY-----\\n"
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24.22.3'
+      - name: Install locked dependencies
+        run: |
+          npm ci
+          rustup target add x86_64-pc-windows-msvc
+      - name: Build Microsoft Store package
+        shell: powershell
+        run: |
+          .\scripts\build-msix.ps1 -Version 1.0.2.0
+          Get-FileHash -LiteralPath .\LayerTalk_1.0.2.0_x64.msix -Algorithm SHA256
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: LayerTalk_1.0.2.0_x64
+          path: LayerTalk_1.0.2.0_x64.msix
+          if-no-files-found: error
+          retention-days: 5
